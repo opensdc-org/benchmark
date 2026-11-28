@@ -5,19 +5,21 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '17 */6 * * *'
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}
 concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: read
+    env:
+      # A full rerun can upload a new package without colliding with an earlier attempt.
+      PAGES_ARTIFACT_NAME: github-pages-${{ github.run_attempt }}
+    outputs:
+      artifact_name: ${{ env.PAGES_ARTIFACT_NAME }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,9 +39,55 @@ jobs:
           python tests/check_links.py _site
           node tests/test_web_controls.js _site
           node tests/test_leaderboard_web.js _site
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - name: Install the Actions artifact client
+        run: npm install --prefix "$RUNNER_TEMP/pages-artifact" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund @actions/artifact@2.3.2
+      - id: upload
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+          name: ${{ env.PAGES_ARTIFACT_NAME }}
+      - name: Wait for the Pages artifact to be listed
+        uses: actions/github-script@v8
+        timeout-minutes: 3
+        env:
+          PAGES_ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
+        with:
+          script: |
+            const { DefaultArtifactClient } = require(
+              `${process.env.RUNNER_TEMP}/pages-artifact/node_modules/@actions/artifact`
+            );
+            const artifactId = Number(process.env.PAGES_ARTIFACT_ID);
+            const artifactName = process.env.PAGES_ARTIFACT_NAME;
+            if (!Number.isSafeInteger(artifactId) || artifactId < 1) {
+              throw new Error('The Pages upload did not return a valid artifact ID.');
+            }
+
+            // Use the same current-run lookup as deploy-pages.
+            const client = new DefaultArtifactClient();
+            for (const delay of [0, 2, 4, 8, 16, 32]) {
+              if (delay) {
+                await new Promise(resolve => setTimeout(resolve, delay * 1000));
+              }
+              const { artifacts } = await client.listArtifacts();
+              if (artifacts.some(artifact => artifact.id === artifactId && artifact.name === artifactName)) {
+                core.info(`Pages artifact "${artifactName}" is available.`);
+                return;
+              }
+            }
+            throw new Error(`Uploaded Pages artifact "${artifactName}" was not listed after waiting 62 seconds.`);
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact_name }}
