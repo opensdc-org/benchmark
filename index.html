@@ -50,7 +50,7 @@
     <section id="leaderboard" class="section" aria-labelledby="leaderboard-title">
       <div class="section-head">
         <div><p class="eyebrow">01 / Rankings</p><h2 id="leaderboard-title">The leaderboard</h2></div>
-        <p>Choose a dataset and error bound, then select a column header to sort.</p>
+        <p>Choose a dataset and error bound, then select a column header to sort. <a class="submit-link" href="https://github.com/opensdc-org/OpenSDC-Bench/blob/main/docs/leaderboard.md#register-a-compressor">Submit a compressor ↗</a></p>
       </div>
       <div class="leaderboard">
         <div class="track-bar" role="group" aria-label="Compressor track">
@@ -69,7 +69,14 @@
           <label>Dataset <select id="rank-dataset"><option value="NYX">NYX</option></select></label>
           <label>Error bound <select id="rank-bound"><option value="0.001">1E-3</option></select></label>
         </div>
-        <div class="rank-context"><div><p id="rank-context" role="status">Loading audited cohorts…</p><p id="rank-direction" class="rank-direction" role="status"></p></div><div class="context-actions"><a id="rank-permalink" href="#leaderboard">Link to this ranking ↗</a><a id="rank-explore-link" href="#results">Explore figures ↗</a><a href="./data/leaderboard.json?v=20261110-hardware-v1">Cohort data ↗</a></div></div>
+        <div class="rank-context">
+          <div><p id="rank-context" role="status">Loading audited cohorts…</p><p id="rank-direction" class="rank-direction" role="status"></p></div>
+          <div class="context-actions">
+            <a id="rank-permalink" href="#leaderboard">Link to this ranking ↗</a>
+            <a id="rank-explore-link" href="#results" hidden>Explore figures ↗</a>
+            <a id="rank-csv" download hidden>Download ranking CSV ↓</a>
+          </div>
+        </div>
         <p id="rank-scroll-hint" class="scroll-hint">Scroll horizontally to see all metrics <span aria-hidden="true">→</span></p>
         <div id="rank-scroll" class="table-scroll rank-scroll" tabindex="0" role="region" aria-label="Compressor leaderboard">
           <table aria-describedby="rank-context rank-direction">
@@ -107,6 +114,14 @@
             <tbody id="rank-body"><tr><td colspan="11">Loading leaderboard…</td></tr></tbody>
           </table>
         </div>
+        <details id="rank-citation" class="rank-citation" hidden>
+          <summary>Cite this ranking</summary>
+          <p id="rank-citation-text"></p>
+          <div class="citation-links">
+            <a id="rank-version-link" hidden>Open this version of the ranking ↗</a>
+            <a id="rank-source">Benchmark data ↗</a>
+          </div>
+        </details>
         <p id="rank-empty" class="rank-empty" hidden></p>
       </div>
     </section>

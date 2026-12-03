@@ -32,6 +32,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Install figure renderer
+        run: python -m pip install -r scripts/requirements.txt
       - name: Validate data and assemble site
         run: python scripts/assemble.py --benchmark benchmark --output _site
       - name: Verify website links and controls

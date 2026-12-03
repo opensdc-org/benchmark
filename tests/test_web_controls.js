@@ -65,8 +65,8 @@ function makeEnvironment(offline, search = "") {
   return {elements, fetched};
 }
 function expectedFigure(kind, dataset) {
-  if (kind === "pareto-compress") return dataset === "all" ? "overall_pareto_1e-3" : "datasets_pareto_compress_1e-3";
-  if (kind === "pareto-decompress") return "datasets_pareto_decompress_1e-3";
+  if (kind === "pareto-compress") return dataset === "all" ? "overall_pareto_1e-3" : dataset + "_pareto_compress_1e-3";
+  if (kind === "pareto-decompress") return dataset + "_pareto_decompress_1e-3";
   return (dataset === "all" ? "datasets" : dataset) + "_" + kind;
 }
 
@@ -149,7 +149,17 @@ async function main() {
   await new Promise(setImmediate);
   assert.equal(deep.dataset.value, "CESM"); assert.equal(deep.metric.value, "ssim_rd");
   assert(deep["figure-image"].src.includes("CESM_ssim_rd.png"));
-  assert(!new URL(deep["figure-permalink"].href).searchParams.has("view_bound"));
+  assert.equal(Number(new URL(deep["figure-permalink"].href).searchParams.get("view_bound")), 1e-4);
+  assert(deep["result-status"].textContent.includes("1E-4"));
+  deep.metric.value = "ratio"; deep.metric.change();
+  assert.equal(deep["ratio-columns"].children[0].children[5].className, "selected-bound");
+  assert(deep["ratio-body"].children.every(row => row.children[5].className === "selected-bound"));
+  deep.metric.value = "pareto-compress"; deep.metric.change();
+  assert(deep["result-status"].textContent.includes("outside this figure"));
+  assert(deep["figure-image"].alt.includes("CESM"));
+  const outside = makeEnvironment(false, "?view_dataset=NYX&view_figure=throughput&view_bound=0.1").elements;
+  await new Promise(setImmediate);
+  assert(outside["result-status"].textContent.includes("outside this figure"));
   const legacy = makeEnvironment(false, "?view_dataset=CESM&view_figure=ssim_loss_rd").elements;
   await new Promise(setImmediate);
   assert.equal(legacy.metric.value, "ssim_rd");

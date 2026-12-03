@@ -5,6 +5,8 @@ const dataset = byId("dataset");
 const metric = byId("metric");
 const number = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
 const displayOrder = ["NYX", "Hurricane", "Miranda", "SCALE", "CESM", "JHTDB"];
+const requestedBound = new URLSearchParams(window.location.search).get("view_bound");
+let focusBound = null;
 const codecOrder = ["ZFP", "PFPL", "SPERR", "SZ3", "Falcons"];
 // Versioned asset URLs prevent cached preview figures from being mixed with
 // the updated measurement tables while GitHub Pages caches are refreshed.
@@ -93,7 +95,8 @@ function updateFigureLink() {
   const url = new URL(window.location.href);
   url.searchParams.set("view_dataset", dataset.value);
   url.searchParams.set("view_figure", metric.value);
-  url.searchParams.delete("view_bound");
+  if (focusBound === null) url.searchParams.delete("view_bound");
+  else url.searchParams.set("view_bound", String(focusBound));
   url.hash = "results";
   const link = url.toString();
   byId("figure-permalink").href = link;
@@ -102,9 +105,9 @@ function updateFigureLink() {
 
 function figureName(metricValue, datasetValue) {
   if (metricValue === "pareto-compress") {
-    return datasetValue === "all" ? "overall_pareto_1e-3" : "datasets_pareto_compress_1e-3";
+    return datasetValue === "all" ? "overall_pareto_1e-3" : datasetValue + "_pareto_compress_1e-3";
   }
-  if (metricValue === "pareto-decompress") return "datasets_pareto_decompress_1e-3";
+  if (metricValue === "pareto-decompress") return datasetValue + "_pareto_decompress_1e-3";
   return (datasetValue === "all" ? "datasets" : datasetValue) + "_" + metricValue;
 }
 
@@ -117,15 +120,14 @@ function renderFigure() {
   const label = metricNames[metric.value];
   const isPareto = metric.value.startsWith("pareto-");
   const selection = dataset.value === "all" ? "SDRBench" : dataset.value;
-  const multiDataset = isPareto && figure.startsWith("datasets_");
   const allDatasets = dataset.value === "all";
-  const layout = multiDataset || (allDatasets && (metric.value === "rd" || (quality && !quality.cross))) ? "strip"
-    : isPareto || (allDatasets && quality?.cross) ? "pair"
-    : metric.value === "rd" || quality ? "single" : "wide";
+  const layout = allDatasets && (metric.value === "rd" || (quality && !quality.cross)) ? "strip"
+    : (allDatasets && (isPareto || quality?.cross)) ? "pair"
+    : isPareto || metric.value === "rd" || quality ? "single" : "wide";
   byId("figure-view").dataset.layout = layout;
   byId("figure-frame").tabIndex = layout === "strip" ? 0 : -1;
   image.src = directory + figure + ".png?v=" + revision;
-  image.alt = label + " for " + (multiDataset ? "all dataset panels" : selection);
+  image.alt = label + " for " + selection;
   byId("figure-image-link").href = image.src;
   byId("figure-pdf").href = directory + figure + ".pdf?v=" + revision;
   const fullRange = byId("figure-full-range");
@@ -142,7 +144,6 @@ function renderFigure() {
   if (metric.value === "throughput" && dataset.value !== "all") {
     description = "Left: compression. Right: decompression. Bars cover 1E-2 through 1E-5.";
   }
-  if (multiDataset) description += " The figure contains one panel per dataset.";
   if (figure === "overall_pareto_1e-3") description += " Compression and decompression are shown separately.";
   byId("figure-description").textContent = description;
 }
@@ -163,6 +164,7 @@ function renderRatioTable(run) {
     const th = document.createElement("th");
     th.scope = "col";
     th.textContent = label;
+    if (focusBound !== null && label === boundName(focusBound)) th.className = "selected-bound";
     headings.append(th);
   }
   byId("ratio-columns").replaceChildren(headings);
@@ -183,7 +185,9 @@ function renderRatioTable(run) {
     tr.append(codec);
     for (const alpha of bounds) {
       const value = row.ratios.get(alpha);
-      tr.insertCell().textContent = value == null ? "—" : number.format(value);
+      const cell = tr.insertCell();
+      cell.textContent = value == null ? "—" : number.format(value);
+      if (alpha === focusBound) cell.className = "selected-bound";
     }
     fragment.append(tr);
   }
@@ -196,6 +200,14 @@ function updateFigure() {
   const isRatio = metric.value === "ratio";
   byId("figure-view").hidden = isRatio;
   byId("ratio-view").hidden = !isRatio;
+  let status = "single threads";
+  if (focusBound !== null) {
+    status += " · Selected bound " + boundName(focusBound);
+    const inRange = isRatio || (metric.value.startsWith("pareto-") ? focusBound === 0.001
+      : focusBound >= 1e-5 && (metric.value !== "throughput" || focusBound <= 1e-2));
+    if (!inRange) status += " (outside this figure’s range)";
+  }
+  byId("result-status").textContent = status;
   const plotTransform = qualityResults?.metrics[metric.value]?.plot_transform;
   const [arrow, direction] = plotTransform === "one_minus" ? lowerLeft : figureDirections[metric.value];
   byId("figure-direction-arrow").textContent = arrow;
@@ -247,6 +259,7 @@ async function loadResults() {
   }
 
   results = run;
+  if (requestedBound !== null && run.bounds.includes(Number(requestedBound))) focusBound = Number(requestedBound);
   qualityResults = manifest.quality_rd;
   const requested = new URLSearchParams(window.location.search);
   const datasetValue = requested.get("view_dataset");

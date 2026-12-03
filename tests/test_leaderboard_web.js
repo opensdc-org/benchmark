@@ -21,7 +21,7 @@ class Element {
   insertCell(){const cell=new Element();this.children.push(cell);return cell;}
 }
 class Option { constructor(label,value){this.label=label;this.value=value;} }
-function environment(offline=false,search=""){
+function environment(offline=false,search="",fixture=data){
   const elements={};
   const sortButtons = new Map(metricKeys.map(key => {
     const button = new Element();
@@ -38,7 +38,7 @@ function environment(offline=false,search=""){
     createElement(){return new Element();}};
   elements['rank-dataset']=new Element();elements['rank-dataset'].value='NYX';
   elements['rank-bound']=new Element();elements['rank-bound'].value='0.001';
-  const fetch=async()=>{if(offline)throw new Error('offline');return {ok:true,json:async()=>data};};
+  const fetch=async()=>{if(offline)throw new Error('offline');return {ok:true,json:async()=>fixture};};
   const window={location:new URL("https://example.test/benchmark/"+search)};
   vm.runInNewContext(source,{document,Option,fetch,Intl,window,URL,URLSearchParams});
   return {elements,sortButtons};
@@ -79,6 +79,20 @@ async function main(){
   sortButtons.get("compress_MiB_s").click();
   assertSort(sortButtons,"compress_MiB_s","ascending");
   assert.equal(firstCodec(e),byCompression[0].display_name);
+  const reversedRows = e["rank-body"].children;
+  assert.deepEqual(reversedRows.map(row => row.children[0].textContent), ["5","4","3","2","1"]);
+  assert.equal(reversedRows.at(-1).className, "rank-place-1");
+  assert.equal(reversedRows[0].className, undefined);
+  const csv = decodeURIComponent(e["rank-csv"].href.split(",")[1]).trimEnd().split("\r\n");
+  assert.equal(csv.length, reversedRows.length + 1);
+  assert(csv[0].includes('"benchmark_revision"'));
+  assert(csv[1].includes('"asc","5","' + byCompression[0].display_name + '"'));
+  assert(csv.at(-1).endsWith('"' + data.benchmark_revision + '"'));
+  assert(e["rank-source"].href.includes("/" + data.benchmark_revision + "/docs/data"));
+  assert.equal(e["rank-version-link"].hidden, !data.archived_leaderboard);
+  if (data.archived_leaderboard) assert.equal(new URL(e["rank-version-link"].href).searchParams.get("rank_revision"), data.benchmark_revision);
+  assert(e["rank-citation-text"].textContent.includes("NYX · 1E-3"));
+  assert.equal(new URL(e["rank-explore-link"].href).searchParams.get("view_figure"), "throughput");
   const reversedLink = new URL(e["rank-permalink"].href);
   assert.equal(reversedLink.searchParams.get("rank_order"),"asc");
   const reversed = environment(false,reversedLink.search);
@@ -103,12 +117,13 @@ async function main(){
   assert(e['rank-context'].textContent.includes('64 fields'));
   const exploreLink=new URL(e['rank-explore-link'].href);
   assert.equal(exploreLink.hash,'#results');assert.equal(exploreLink.searchParams.get('view_dataset'),'CESM');
-  assert.equal(exploreLink.searchParams.get('view_figure'),'rd');assert(!exploreLink.searchParams.has('view_bound'));
+  assert.equal(exploreLink.searchParams.get('view_figure'),'spectral_l1_rd');assert.equal(exploreLink.searchParams.get('view_bound'),'0.001');
   e['track-particle'].click();assert.equal(e['rank-empty'].hidden,false);
   assert.equal(e['experiment-hardware'].hidden,true);
   assert(e['rank-empty'].textContent.includes('No verified particle'));
   assert.equal(e['rank-dataset'].disabled,true);assert.equal(e['rank-body'].children.length,0);
   assert.equal(e['rank-scroll'].hidden,true);assert.equal(e['rank-explore-link'].hidden,true);
+  assert(e['rank-csv'].hidden && e['rank-citation'].hidden);
   e['track-domain_specific'].click();assert(e['rank-empty'].textContent.includes('domain-specific'));
   e['track-general'].click();assert.equal(e['rank-empty'].hidden,true);assert.equal(e['rank-dataset'].disabled,false);
   assert.equal(e['experiment-hardware'].hidden,false);
@@ -120,6 +135,21 @@ async function main(){
   assertSort(deep.sortButtons,"spectral_l1","ascending");
   const link=new URL(deep.elements['rank-permalink'].href);
   assert.equal(link.hash,'#leaderboard');assert.equal(link.searchParams.get('rank_metric'),'spectral_l1');
+  const tied = structuredClone(data);
+  const tiedGroup = tied.groups.find(g => g.id === group.id);
+  tiedGroup.entries.forEach((entry, i) => { entry.metrics.spectral_l1 = [0.1, 0.1, 0.4, 0.6, null][i]; });
+  const tieEnv = environment(false, "?rank_metric=spectral_l1", tied);
+  await new Promise(setImmediate);
+  const tieRows = () => tieEnv.elements["rank-body"].children.map(row => row.children[0].textContent);
+  assert.deepEqual(tieRows(), ["1","1","3","4","—"]);
+  tieEnv.sortButtons.get("spectral_l1").click();
+  assert.deepEqual(tieRows(), ["4","3","1","1","—"]);
+  const pastRevision = "1".repeat(40);
+  const past = environment(false, "?rank_revision=" + pastRevision);
+  await new Promise(setImmediate);
+  assert(past.elements["rank-context"].textContent.includes(pastRevision.slice(0, 12)));
+  assert(past.elements["rank-explore-link"].hidden);
+  assert.equal(new URL(past.elements["rank-version-link"].href).searchParams.get("rank_revision"), pastRevision);
   const oldLink=environment(false,'?rank_metric=compress_MB_s');
   await new Promise(setImmediate);
   assertSort(oldLink.sortButtons,"compress_MiB_s","descending");

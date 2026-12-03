@@ -93,6 +93,12 @@ select:disabled { opacity:.55; cursor:not-allowed; }
 .context-actions,.figure-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:.55rem 1rem; }
 .context-actions a,.figure-actions a { color:var(--accent); white-space:nowrap; font-size:.8rem; font-weight:750; text-decoration:none; }
 .context-actions a:hover,.figure-actions a:hover { text-decoration:underline; }
+.submit-link { display:inline-block; color:var(--accent); font-weight:700; }
+.rank-citation { margin:0 var(--panel-inset) 1rem; font-size:.82rem; }
+.rank-citation summary { width:fit-content; cursor:pointer; font-weight:700; color:var(--deep); }
+.citation-links { display:flex; flex-wrap:wrap; gap:.5rem 1rem; }
+.rank-citation p { margin:.6rem 0 .25rem; overflow-wrap:anywhere; }
+.ratio-scroll .selected-bound { background:#e3eddf; color:var(--deep); font-weight:750; }
 .rank-empty { margin:.9rem var(--panel-inset); padding:1rem 0; color:var(--deep); font-size:.8rem; }
 .scroll-hint { display:none; margin:.4rem 1.5rem; color:var(--muted); font-size:.75rem; }
 .explorer-meta { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.25rem 1rem; margin:.85rem var(--panel-inset) .6rem; font-size:.83rem; }

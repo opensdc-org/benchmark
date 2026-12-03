@@ -8,7 +8,7 @@ OpenSDC-Bench is the Open Scientific Data Compression Benchmark Suite. It compar
 
 | Section | What you can do |
 | --- | --- |
-| [Leaderboard](https://opensdc-org.github.io/benchmark/#leaderboard) | Choose a dataset and error bound, then rank compressors by compression ratio, compression or decompression throughput, or reconstruction quality. |
+| [Leaderboard](https://opensdc-org.github.io/benchmark/#leaderboard) | Choose a dataset and error bound, then rank compressors by compression ratio, compression or decompression throughput, or reconstruction quality. Reverse the display order, export the selected ranking as CSV, or cite its benchmark revision. |
 | [Results](https://opensdc-org.github.io/benchmark/#results) | View rate–distortion curves, throughput plots, and Pareto frontiers. Inspect SSIM, correlation, and spectral error. |
 | [Datasets](https://opensdc-org.github.io/benchmark/#datasets) | Find data sources and see which fields and array layouts were used. |
 | [Methods](https://opensdc-org.github.io/benchmark/#methods) | See how the benchmark sets error bounds, measures throughput, and aggregates results. |
@@ -28,6 +28,7 @@ Use Git and Python 3.11. Clone both repositories side by side. This repository c
 git clone https://github.com/opensdc-org/benchmark.git
 git clone https://github.com/opensdc-org/OpenSDC-Bench.git
 cd benchmark
+python3 -m pip install -r scripts/requirements.txt
 python3 scripts/assemble.py --benchmark ../OpenSDC-Bench --output _site
 python3 -m http.server 8000 --directory _site --bind 127.0.0.1
 ```

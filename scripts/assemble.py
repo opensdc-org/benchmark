@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """Assemble a static site using a checked-out, auditable benchmark revision."""
 import argparse
+import json
 import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+from plot_pareto import plot_pareto
+
 SITE = Path(__file__).resolve().parents[1]
 
 
 def revision(path):
-    return subprocess.run(["git", "-C", str(path), "rev-parse", "--short=12", "HEAD"],
+    return subprocess.run(["git", "-C", str(path), "rev-parse", "HEAD"],
                           check=True, text=True, capture_output=True).stdout.strip()
 
 
@@ -21,7 +24,8 @@ def assemble(benchmark, output):
         raise FileExistsError(f"Output already exists: {output}")
     if not (benchmark / "scripts/build_site_data.py").is_file():
         raise FileNotFoundError("Expected an openSDC-Bench checkout")
-    version = revision(SITE) + "-" + revision(benchmark)
+    benchmark_revision = revision(benchmark)
+    version = revision(SITE)[:12] + "-" + benchmark_revision[:12]
     output.mkdir(parents=True)
     try:
         for name in ("index.html", "site.css", "site.js", "leaderboard.js"):
@@ -34,6 +38,20 @@ def assemble(benchmark, output):
             (output / name).write_text(text, encoding="utf-8")
         subprocess.run([sys.executable, str(benchmark / "scripts/build_site_data.py"),
                         "--output", str(output / "data")], check=True)
+        data = output / "data"
+        ranking = data / "leaderboard.json"
+        board = json.loads(ranking.read_text(encoding="utf-8"))
+        # Older rankings can be reopened from GitHub only when the checked-in export matches.
+        archive = benchmark / "docs/data/leaderboard.json"
+        board["archived_leaderboard"] = archive.is_file() and json.loads(archive.read_text(encoding="utf-8")) == board
+        board["benchmark_revision"] = benchmark_revision
+        ranking.write_text(json.dumps(board, separators=(",", ":")), encoding="utf-8")
+
+        manifest = data / "results.json"
+        results = json.loads(manifest.read_text(encoding="utf-8"))
+        run = results["sdrbench"] if "sdrbench" in results else results["runs"]["sdrbench"]
+        run["figures"].extend(plot_pareto(data / "sdrbench", run["datasets"]))
+        manifest.write_text(json.dumps(results, separators=(",", ":")), encoding="utf-8")
         (output / ".nojekyll").touch()
     except BaseException:
         shutil.rmtree(output)
