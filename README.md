@@ -22,7 +22,7 @@ OpenSDC-Bench is the Open Scientific Data Compression Benchmark Suite. It compar
 
 ## Build and preview
 
-Use Git and Python 3.11. Clone both repositories side by side. This repository contains the website; the build uses published results from the separate benchmark implementation repository.
+Use Git and Python 3.13 to reproduce the archived leaderboard aggregates. Clone both repositories side by side. This repository contains the website; the build uses published results from the separate benchmark implementation repository.
 
 ```bash
 git clone https://github.com/opensdc-org/benchmark.git
