@@ -9,6 +9,7 @@
   <link rel="canonical" href="https://opensdc-org.github.io/benchmark/">
   <link rel="stylesheet" href="./site.css?v=11">
   <script defer src="./site.js?v=12"></script>
+  <script defer src="./trends.js?v=1"></script>
   <script defer src="./leaderboard.js?v=6"></script>
 </head>
 <body>
@@ -17,7 +18,8 @@
     <a class="wordmark" href="./" aria-label="OpenSDC-Bench home"><span class="mark" aria-hidden="true">SDC</span> OpenSDC-Bench</a>
     <nav aria-label="Main navigation">
       <a href="#leaderboard">Leaderboard</a>
-      <a href="#results">Results</a>
+      <a href="#trends">Trends</a>
+      <a href="#results">Figures</a>
       <a href="#datasets">Datasets</a>
       <a href="#methods">Methods</a>
       <a href="#downloads">Downloads</a>
@@ -29,8 +31,8 @@
       <div class="hero-copy">
         <p class="eyebrow"><span></span> Open. Fair. Reproducible.</p>
         <h1 id="intro">Scientific Data Compression<br><em>Benchmark Suite</em></h1>
-        <p class="intro">An open-source benchmarking system bringing together evaluation code, scientific datasets, comprehensive metrics, and regularly updated leaderboards.</p>
-        <p class="hero-description">See how compression methods perform across datasets and error bounds under a shared, transparent protocol. Compare size, speed, and scientific fidelity to choose the right compressor for your data—or develop a better one.</p>
+        <p class="intro">Compare 12 scientific data compressors across six datasets, six error bounds and nine performance and fidelity metrics.</p>
+        <p class="hero-description">Explore how much space each method saves, how fast it runs and how well it preserves scientific data. The code, measurement protocols and results are open to the community.</p>
         <div class="actions"><a class="button" href="#leaderboard">Explore leaderboard <span aria-hidden="true">↗</span></a><a class="quiet" href="https://github.com/opensdc-org/OpenSDC-Bench">Explore the code <span aria-hidden="true">↗</span></a></div>
         <div class="hero-tags" aria-label="Benchmark principles"><span>Open code &amp; data</span><span>Fair comparisons</span><span>Community contributions</span></div>
       </div>
@@ -38,7 +40,7 @@
         <div class="board-head"><span>EXPLORE THE SUITE</span><span>OPEN / AUDITABLE</span></div>
         <div class="overview-grid">
           <a class="overview-card" href="#datasets"><span class="overview-label">01 / DATASETS</span><strong>Scientific arrays <span aria-hidden="true">↗</span></strong><small>NYX · CESM · JHTDB · Hurricane · Miranda · SCALE</small></a>
-          <a class="overview-card" href="#results"><span class="overview-label">02 / PERFORMANCE</span><strong>Compression metrics <span aria-hidden="true">↗</span></strong><small>Ratio · throughput · rate–distortion</small></a>
+          <a class="overview-card" href="#trends"><span class="overview-label">02 / PERFORMANCE</span><strong>Compression metrics <span aria-hidden="true">↗</span></strong><small>Ratio · throughput · rate–distortion</small></a>
           <a class="overview-card" href="./?view_dataset=all&amp;view_figure=ssim_rd#results"><span class="overview-label">03 / QUALITY</span><strong>Scientific fidelity <span aria-hidden="true">↗</span></strong><small>PSNR · SSIM · correlation · spectra</small></a>
           <a class="overview-card" href="#leaderboard"><span class="overview-label">04 / RANKINGS</span><strong>Open leaderboard <span aria-hidden="true">↗</span></strong><small>Compare by dataset, error bound and metric</small></a>
         </div>
@@ -50,7 +52,7 @@
     <section id="leaderboard" class="section" aria-labelledby="leaderboard-title">
       <div class="section-head">
         <div><p class="eyebrow">01 / Rankings</p><h2 id="leaderboard-title">The leaderboard</h2></div>
-        <p>Choose a dataset and error bound, then select a column header to sort. <a class="submit-link" href="https://github.com/opensdc-org/OpenSDC-Bench/blob/main/docs/leaderboard.md#register-a-compressor">Submit a compressor ↗</a></p>
+        <p>Sort by any metric or select a compressor to inspect its configuration. <a class="submit-link" href="https://github.com/opensdc-org/OpenSDC-Bench/blob/main/docs/leaderboard.md#register-a-compressor">Submit a compressor ↗</a></p>
       </div>
       <div class="leaderboard">
         <div class="track-bar" role="group" aria-label="Compressor track">
@@ -58,7 +60,15 @@
           <button type="button" id="track-domain_specific" class="track" aria-pressed="false">Domain-specific</button>
           <button type="button" id="track-particle" class="track" aria-pressed="false">Particle</button>
         </div>
-        <div id="experiment-hardware" class="hardware-summary" aria-label="Experimental configuration">
+        <div class="platform-strip">
+          <span id="platform-label">Platform</span>
+          <div class="platform-options" role="group" aria-labelledby="platform-label">
+            <button type="button" data-platform="report" aria-pressed="true">HPDPS-5 <span>12 compressors</span></button>
+            <button type="button" data-platform="reference" aria-pressed="false">Xeon Gold 6530 <span>5 compressors</span></button>
+            <button type="button" data-platform="compare" aria-pressed="false">Compare <span>4 shared</span></button>
+          </div>
+        </div>
+        <div id="experiment-hardware" hidden class="hardware-summary" aria-label="Experimental configuration">
           <p>Experimental configuration</p>
           <dl>
             <div><dt>CPU</dt><dd>2 × Intel Xeon Gold 6530 · 2.10 GHz base</dd></div>
@@ -67,16 +77,21 @@
         </div>
         <div class="leaderboard-controls">
           <label>Dataset <select id="rank-dataset"><option value="NYX">NYX</option></select></label>
-          <label>Error bound <select id="rank-bound"><option value="0.001">1E-3</option></select></label>
+          <div class="bound-control">
+            <span id="bound-label">Range-relative error bound</span>
+            <div id="bound-buttons" role="group" aria-labelledby="bound-label"></div>
+          </div>
         </div>
         <div class="rank-context">
-          <div><p id="rank-context" role="status">Loading audited cohorts…</p><p id="rank-direction" class="rank-direction" role="status"></p></div>
+          <div><p id="rank-context" role="status">Loading results…</p><p id="rank-direction" class="rank-direction" role="status"></p></div>
           <div class="context-actions">
             <a id="rank-permalink" href="#leaderboard">Link to this ranking ↗</a>
-            <a id="rank-explore-link" href="#results" hidden>Explore figures ↗</a>
+            <a id="rank-trend-link" href="#trends" hidden>Explore trends ↓</a>
+            <a id="rank-explore-link" href="#results" hidden>Reference figures ↗</a>
             <a id="rank-csv" download hidden>Download ranking CSV ↓</a>
           </div>
         </div>
+        <p id="rank-note" class="rank-note" hidden></p>
         <p id="rank-scroll-hint" class="scroll-hint">Scroll horizontally to see all metrics <span aria-hidden="true">→</span></p>
         <div id="rank-scroll" class="table-scroll rank-scroll" tabindex="0" role="region" aria-label="Compressor leaderboard">
           <table aria-describedby="rank-context rank-direction">
@@ -114,6 +129,15 @@
             <tbody id="rank-body"><tr><td colspan="11">Loading leaderboard…</td></tr></tbody>
           </table>
         </div>
+        <dialog id="codec-detail" aria-labelledby="codec-title">
+          <form method="dialog"><button aria-label="Close details" class="close-detail">×</button></form>
+          <p class="eyebrow" id="codec-kicker"></p>
+          <h3 id="codec-title"></h3>
+          <p id="codec-context"></p>
+          <dl id="codec-attributes"></dl>
+          <p id="codec-description"></p>
+          <a id="codec-source" target="_blank" rel="noopener">View source revision ↗</a>
+        </dialog>
         <details id="rank-citation" class="rank-citation" hidden>
           <summary>Cite this ranking</summary>
           <p id="rank-citation-text"></p>
@@ -126,10 +150,48 @@
       </div>
     </section>
 
+    <section id="trends" class="section" aria-labelledby="trends-title">
+      <div class="section-head">
+        <div><p class="eyebrow">Interactive results</p><h2 id="trends-title">Metric trends</h2></div>
+        <p id="trend-context" role="status">Use the leaderboard to choose a platform and dataset.</p>
+      </div>
+      <div class="explorer" id="trend-panel" hidden>
+        <div class="trend-controls">
+          <label>Dataset<select id="trend-dataset"></select></label>
+          <label>Metric<select id="trend-metric"></select></label>
+          <label>Horizontal axis<select id="trend-axis">
+            <option value="bound">Error bound</option>
+            <option value="rate">Bits per value</option>
+            <option value="compress">Compression throughput</option>
+            <option value="decompress">Decompression throughput</option>
+          </select></label>
+          <label class="log-option"><input type="checkbox" id="trend-log"> Log scale</label>
+        </div>
+        <div class="trend-top">
+          <strong id="trend-unit"></strong>
+          <div class="context-actions">
+            <button type="button" id="trend-reset">Show all</button>
+            <a id="trend-link" href="#trends">Link to chart ↗</a>
+            <a id="trend-download" download>Download SVG ↓</a>
+          </div>
+        </div>
+        <div class="trend-main">
+          <div class="chart-scroll" id="chart-scroll" tabindex="0" role="region" aria-label="Interactive chart">
+            <div id="trend-chart"></div>
+          </div>
+          <div id="trend-legend" aria-label="Toggle compressors"></div>
+        </div>
+        <div class="trend-footer">
+          <p id="trend-note"></p>
+          <a href="#leaderboard">Change platform ↑</a>
+        </div>
+      </div>
+    </section>
+
     <section id="results" class="section" aria-labelledby="results-title">
       <div class="section-head">
-        <div><p class="eyebrow">02 / Results</p><h2 id="results-title">Benchmark explorer</h2></div>
-        <p>Compare compression performance and reconstruction fidelity by dataset.</p>
+        <div><p class="eyebrow">02 / Results</p><h2 id="results-title">Reference figures</h2></div>
+        <p>The Xeon Gold 6530 study covers five compressors. Browse the original panels and publication PDFs.</p>
       </div>
       <div class="explorer">
         <div class="controls">
@@ -186,13 +248,26 @@
 
     <section id="methods" class="section" aria-labelledby="methods-title">
       <div class="section-head"><div><p class="eyebrow">04 / Methods</p><h2 id="methods-title">What was measured</h2></div>
-        <p>Full arrays, one CPU thread, native compressor APIs, and independent pointwise error verification.</p></div>
+        <p>Both studies use one CPU thread and set a separate absolute tolerance for each field.</p></div>
       <div class="method-grid">
         <article><p class="eyebrow">Error bound</p><h3>Range-relative tolerance</h3><p class="formula">ε = α × (max(x) − min(x))</p><p>Each field is tested from 1E-1 through 1E-6. The verifier checks the reconstructed values against the original bound. Two all-zero CESM fields are excluded from this protocol.</p></article>
-        <article><p class="eyebrow">Timing</p><h3>API wall time</h3><p>Compression and decompression timers include configuration and allocation. Input I/O, startup, input copies and validation are outside the timer. Throughput is reported in MiB/s, where 1 MiB = 1,048,576 bytes.</p></article>
+        <article><p class="eyebrow">Timing</p><h3>API wall time</h3><p>The Xeon study times API calls including configuration and allocation. The HPDPS-5 report combines three batches. RR1 timings include decoding, scanning and correcting values. Throughput uses uncompressed MiB per second.</p></article>
         <article><p class="eyebrow">Aggregation</p><h3>Bytes and elapsed time</h3><p>Dataset ratio uses total input and compressed bytes. Throughput uses total input bytes and the sum of mean field times. RD uses element-weighted RMS normalized error. Miranda uses its original float64 arrays.</p></article>
       </div>
-      <details id="protocol-details" class="method-note"><summary>Data policies, figure settings &amp; backend versions</summary><div class="method-details">
+      <details id="report-methods" class="method-note">
+        <summary>HPDPS-5 · Error correction and raw fallback</summary>
+        <div class="method-details">
+          <p>The December 22, 2026 report covers 119 fields, including a historical JHTDB snapshot. Stage 4, the December run and RR1 used separate batches. CPU affinity and concurrent load may differ. The report lists one warmup and one timed run per field.</p>
+          <p>The five RR1 adapters report 3,570 successful field checks. Direct passes needed no correction. Corrected points are weighted by sample count. Correction bytes include indices, residuals and exact replacements as a fraction of the final stream.</p>
+          <div class="audit-scroll" tabindex="0" role="region" aria-label="Reported RR1 error correction statistics">
+            <table><thead><tr><th>RR1 adapter</th><th>Passed</th><th>Direct pass</th><th>Corrected points</th><th>Correction bytes</th></tr></thead>
+            <tbody id="rr-summary"></tbody></table>
+          </div>
+          <p>Raw fallback stores the original field and counts its bytes and time. Two MGARD-X results for JHTDB (1E-5 and 1E-6) store all ten fields this way. They are excluded from rankings and curves. Partial fallback remains in the reported totals.</p>
+          <p>These are aggregate results supplied by the experimenters. The report contains no raw reconstructions for independent error verification. <a href="./data/reports/2026-12-22/report.json">View method settings ↗</a></p>
+        </div>
+      </details>
+      <details id="protocol-details" class="method-note"><summary>Xeon Gold 6530 · Figure settings &amp; backend versions</summary><div class="method-details">
         <p><strong>Quality curves.</strong> SSIM, PCC, spectral and spatial correlation use 1E-1 to 1E-5 and median field quality against the combined bit rate. SSIM and Pearson r use their original scores. Use Full rate range to see all measurements when the main chart shortens a high-rate plateau. Cross-variable plots use the combined rate of the participating fields. Verify physical co-location before interpreting them. Error autocorrelation is a diagnostic, not a universal error ranking.</p>
         <p><strong>Figure settings.</strong> RD curves show 1E-1 to 1E-5. Throughput plots show 1E-2 to 1E-5. The Pareto frontier uses only 1E-3 and compares both compression and decompression throughput with compression ratio. The full set of bounds is available in the CSV files.</p>
         <p><strong>Compressor tolerances.</strong> SPERR float32 uses a tighter tolerance to accommodate reconstruction rounding; one SZ3 configuration was retried with a slightly smaller tolerance. The verifier checks the nominal bound. Effective bounds and the adjustment are recorded in the downloads.</p>
@@ -204,6 +279,12 @@
     <section id="downloads" class="section" aria-labelledby="downloads-title">
       <div class="section-head"><div><p class="eyebrow">05 / Downloads</p><h2 id="downloads-title">Results and audit files</h2></div>
         <p>Download individual trial measurements, per-field summaries, and the published study audits.</p></div>
+      <div class="report-download">
+        <div><h3>HPDPS-5 · December 22, 2026</h3><p>432 dataset summaries, including the two full-fallback records.</p></div>
+        <div class="context-actions"><a href="./data/reports/2026-12-22/results.csv" download>All results · CSV ↓</a>
+          <a href="./data/reports/2026-12-22/report.json" download>Configuration &amp; RR1 · JSON ↓</a></div>
+      </div>
+      <h3 class="reference-title">Xeon Gold 6530 · Reference study</h3>
       <div class="downloads">
         <article><p class="download-label">01 / QUALITY</p><h3>Fidelity &amp; correlations</h3><p>Figure points, field-level quality and analysis protocol.</p>
           <ul><li><a href="./data/quality/quality_rd_points.csv" download>Quality RD curve data <span>CSV ↓</span></a></li><li><a href="./data/quality/points.csv" download>Quality by field <span>CSV ↓</span></a></li><li><a href="./data/quality/cross_variable_summary.csv" download>Cross-variable correlations <span>CSV ↓</span></a></li><li><a href="./data/quality/rd_manifest.json?v=20261111-fidelity-v3">Quality figure protocol <span>JSON ↗</span></a></li><li><a href="./data/quality/audit.json">Quality audit <span>JSON ↗</span></a></li></ul>
@@ -218,7 +299,7 @@
     </section>
 
     <section class="contribute" aria-labelledby="contribute-title">
-      <div><p class="eyebrow">An open community</p><h2 id="contribute-title">Build the benchmark together.</h2><p>Fork the code and contribute compressors, datasets, metrics, reproducibility checks, or website improvements. Audited results are reviewed before publication.</p></div>
+      <div><p class="eyebrow">An open community</p><h2 id="contribute-title">Build the benchmark together.</h2><p>Fork the code and contribute compressors, datasets, metrics, reproducibility checks, or website improvements. Contributors can submit measurements and supporting evidence for review.</p></div>
       <div class="contribute-links"><a href="https://github.com/opensdc-org/OpenSDC-Bench/fork">Fork the benchmark ↗</a><a href="https://github.com/opensdc-org/OpenSDC-Bench/blob/main/CONTRIBUTING.md">Contribution guide ↗</a><a href="https://github.com/opensdc-org/OpenSDC-Bench/tree/main/native">Native benchmark source ↗</a><a href="https://github.com/opensdc-org/OpenSDC-Bench/tree/main/quality">Quality analysis source ↗</a><a href="https://github.com/opensdc-org/benchmark">Website source ↗</a></div>
     </section>
   </main>

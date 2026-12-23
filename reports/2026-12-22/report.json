@@ -1,0 +1,127 @@
+{
+  "id": "2026-12-22",
+  "platform": "HPDPS-5",
+  "threads": 1,
+  "reference_revision": "e5c62a7c363e5ca9679a49d1220987826873b284",
+  "paired_codecs": [
+    "Falcons",
+    "PFPL",
+    "SPERR",
+    "ZFP"
+  ],
+  "fields": {
+    "CESM": 64,
+    "Hurricane": 20,
+    "Miranda": 7,
+    "NYX": 6,
+    "SCALE": 12,
+    "JHTDB": 10
+  },
+  "bounds": [
+    "1E-1",
+    "1E-2",
+    "1E-3",
+    "1E-4",
+    "1E-5",
+    "1E-6"
+  ],
+  "codecs": {
+    "Falcons": {
+      "name": "Falcons",
+      "variant": "",
+      "batch": "Stage 4"
+    },
+    "SZ3": {
+      "name": "SZ3",
+      "variant": "v3.4.0",
+      "batch": "December 2026"
+    },
+    "HPEZ": {
+      "name": "HPEZ",
+      "variant": "QoZ 2.0 · q=4 · RD tuning",
+      "batch": "December 2026"
+    },
+    "ZFP": {
+      "name": "ZFP",
+      "variant": "",
+      "batch": "Stage 4"
+    },
+    "SPERR": {
+      "name": "SPERR",
+      "variant": "",
+      "batch": "Stage 4"
+    },
+    "PFPL": {
+      "name": "PFPL",
+      "variant": "",
+      "batch": "Stage 4"
+    },
+    "MGARD-X": {
+      "name": "MGARD-X",
+      "variant": "",
+      "batch": "Stage 4"
+    },
+    "DCTZ RR1": {
+      "name": "DCTZ",
+      "variant": "RR1",
+      "batch": "RR1"
+    },
+    "TTHRESH v2 RR1": {
+      "name": "TTHRESH",
+      "variant": "v2 · RR1",
+      "batch": "RR1"
+    },
+    "ISABELA-exceptions-1 RR1": {
+      "name": "ISABELA",
+      "variant": "exceptions-1 · RR1",
+      "batch": "RR1"
+    },
+    "Digit Rounding RR1 + zlib 3": {
+      "name": "Digit Rounding",
+      "variant": "RR1 · zlib 3",
+      "batch": "RR1"
+    },
+    "Bit Grooming RR1 + zlib 3": {
+      "name": "Bit Grooming",
+      "variant": "RR1 · zlib 3",
+      "batch": "RR1"
+    }
+  },
+  "rr1": {
+    "DCTZ RR1": {
+      "passed": "714/714",
+      "direct": "13.1653%",
+      "corrected_points": "0.00092105%",
+      "correction_bytes": "0.00302309%",
+      "raw_fields": 0
+    },
+    "TTHRESH v2 RR1": {
+      "passed": "714/714",
+      "direct": "4.34174%",
+      "corrected_points": "6.3349%",
+      "correction_bytes": "13.5397%",
+      "raw_fields": 0
+    },
+    "ISABELA-exceptions-1 RR1": {
+      "passed": "714/714",
+      "direct": "100%",
+      "corrected_points": "0%",
+      "correction_bytes": "0%",
+      "raw_fields": 0
+    },
+    "Digit Rounding RR1 + zlib 3": {
+      "passed": "714/714",
+      "direct": "100%",
+      "corrected_points": "0%",
+      "correction_bytes": "0%",
+      "raw_fields": 0
+    },
+    "Bit Grooming RR1 + zlib 3": {
+      "passed": "714/714",
+      "direct": "100%",
+      "corrected_points": "0%",
+      "correction_bytes": "0%",
+      "raw_fields": 0
+    }
+  }
+}
