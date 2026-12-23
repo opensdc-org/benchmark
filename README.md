@@ -14,7 +14,9 @@ OpenSDC-Bench is the Open Scientific Data Compression Benchmark Suite. It compar
 | [Methods](https://opensdc-org.github.io/benchmark/#methods) | See how the benchmark sets error bounds, measures throughput, and aggregates results. |
 | [Downloads](https://opensdc-org.github.io/benchmark/#downloads) | Download individual measurements, summary tables, quality results, and audit reports. |
 
-The throughput selector defaults to AMD EPYC 9354 32-Core Processor. Switching to Intel Xeon Gold 6530 updates the timings for Falcons, PFPL, SPERR and ZFP. A dash indicates an unavailable timing for that version. Compression ratios and fidelity metrics use the same data on both views. The [AMD EPYC 9354 32-Core Processor report](reports/2026-12-22/) covers nine compressors and 119 fields. It combines three measurement batches. Full raw fallback is excluded from ranks and plots. The original values are available in the CSV.
+The throughput selector defaults to AMD EPYC 9354. Switching to Intel Xeon Gold 6530 updates the timings for Falcons, PFPL, SPERR and ZFP. A dash indicates an unavailable timing for that version. Compression ratios and fidelity metrics use the same data on both views. The [AMD EPYC 9354 report](reports/2026-12-22/) covers nine compressors and 119 fields. It combines three measurement batches. Full raw fallback is excluded from ranks and plots. The original values are available in the CSV.
+
+The [report adapter](scripts/plot_report.py) passes the measurements to the original [performance and PSNR plots](https://github.com/opensdc-org/OpenSDC-Bench/blob/main/scripts/plot_sdrbench.py) and [quality plots](https://github.com/opensdc-org/OpenSDC-Bench/blob/main/scripts/plot_quality_rd.py). The default PSNR plots use the original horizontal range for each dataset. Select **Full rate range** to see every plotted point from 1E-1 through 1E-5.
 
 ## Contributing
 

@@ -150,6 +150,16 @@ async function main() {
         continue;
       }
       const original=current["figure-image"].src;
+      const full=current["figure-full-range"];
+      if(kind==="rd") {
+        assert.equal(full.hidden,false);
+        assert.equal(full.href,original.replace("_rd.png","_rd_full.png"));
+      }
+      if(!full.hidden) {
+        const fullPath=path.join(root,full.href.split("?")[0]);
+        assert(fs.existsSync(fullPath),fullPath);
+        assert(fs.existsSync(fullPath.replace(/\.png$/, ".pdf")));
+      }
       const timed=kind==="throughput" || kind.startsWith("pareto-");
       assert.equal(current["figure-cpu-label"].hidden,!timed);
       current["figure-platform"].value="xeon";

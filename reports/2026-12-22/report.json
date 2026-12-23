@@ -1,6 +1,6 @@
 {
   "id": "2026-12-22",
-  "platform": "AMD EPYC 9354 32-Core Processor",
+  "platform": "AMD EPYC 9354",
   "threads": 1,
   "fields": {
     "CESM": 64,

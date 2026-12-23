@@ -8,7 +8,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from import_report import package_report
 from plot_pareto import plot_pareto
 
 SITE = Path(__file__).resolve().parents[1]
@@ -25,6 +24,10 @@ def assemble(benchmark, output):
         raise FileExistsError(f"Output already exists: {output}")
     if not (benchmark / "scripts/build_site_data.py").is_file():
         raise FileNotFoundError("Expected an openSDC-Bench checkout")
+    # Use the renderers from the same checkout that provides the reference data.
+    sys.path.insert(0, str(benchmark / "scripts"))
+    from import_report import package_report
+
     benchmark_revision = revision(benchmark)
     version = revision(SITE)[:12] + "-" + benchmark_revision[:12]
     output.mkdir(parents=True)
@@ -50,9 +53,9 @@ def assemble(benchmark, output):
 
         manifest = data / "results.json"
         results = json.loads(manifest.read_text(encoding="utf-8"))
-        results["epyc"] = package_report(data, board, revision(SITE))
         run = results["sdrbench"] if "sdrbench" in results else results["runs"]["sdrbench"]
         run["figures"].extend(plot_pareto(data / "sdrbench", run["datasets"]))
+        results["epyc"] = package_report(data, board, revision(SITE))
         manifest.write_text(json.dumps(results, separators=(",", ":")), encoding="utf-8")
         (output / ".nojekyll").touch()
     except BaseException:

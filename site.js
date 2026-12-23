@@ -144,10 +144,14 @@ function renderFigure() {
   byId("figure-pdf").href = directory + figure + ".pdf?v=" + revision;
   const fullRange = byId("figure-full-range");
   const fullFigure = figure + "_full";
-  const hasFullRange = Boolean(quality && qualityResults.full_range_figures?.includes(fullFigure));
+  const hasFullRange = quality ? qualityResults.full_range_figures?.includes(fullFigure)
+    : reportFigure && results.full_range_figures?.includes(fullFigure);
   fullRange.hidden = !hasFullRange;
   if (hasFullRange) fullRange.href = directory + fullFigure + ".png?v=" + revision;
   let description = quality?.description ?? descriptions[metric.value];
+  if (metric.value === "rd" && hasFullRange) {
+    description += " The horizontal axis matches the original benchmark. Full rate range shows all measured points.";
+  }
   if (quality) {
     description += " Error bounds: 1E-1 through 1E-5.";
     if (hasFullRange) description += " Each curve stops near the start of its high-rate plateau.";

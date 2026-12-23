@@ -66,7 +66,7 @@
           </dl>
         </div>
         <div class="leaderboard-controls">
-          <label id="rank-cpu-label">Throughput CPU <select id="rank-platform"><option value="epyc">AMD EPYC 9354 32-Core Processor</option><option value="xeon">Intel Xeon Gold 6530</option></select></label>
+          <label id="rank-cpu-label">Throughput CPU <select id="rank-platform"><option value="epyc">AMD EPYC 9354</option><option value="xeon">Intel Xeon Gold 6530</option></select></label>
           <label>Dataset <select id="rank-dataset"><option value="NYX">NYX</option></select></label>
           <label>Error bound <select id="rank-bound"><option value="0.001">1E-3</option></select></label>
         </div>
@@ -135,7 +135,7 @@
       </div>
       <div class="explorer">
         <div class="controls">
-          <label id="figure-cpu-label" hidden>Throughput CPU <select id="figure-platform"><option value="epyc">AMD EPYC 9354 32-Core Processor</option><option value="xeon">Intel Xeon Gold 6530</option></select></label>
+          <label id="figure-cpu-label" hidden>Throughput CPU <select id="figure-platform"><option value="epyc">AMD EPYC 9354</option><option value="xeon">Intel Xeon Gold 6530</option></select></label>
           <label>Dataset <select id="dataset"><option value="all">All datasets</option><option>NYX</option><option>Hurricane</option><option>Miranda</option><option>SCALE</option><option>CESM</option><option>JHTDB</option></select></label>
           <label>View <select id="metric">
             <optgroup label="Performance"><option value="ratio">Compression ratio table</option><option value="throughput">Compression &amp; decompression throughput</option><option value="pareto-compress">Pareto frontier · 1E-3</option></optgroup>
@@ -196,7 +196,7 @@
         <article><p class="eyebrow">Aggregation</p><h3>Bytes and elapsed time</h3><p>Dataset ratio uses total input and compressed bytes. Throughput uses total input bytes and the sum of mean field times. RD uses element-weighted RMS normalized error. Miranda uses its original float64 arrays.</p></article>
       </div>
       <details id="protocol-details" class="method-note"><summary>Data policies, figure settings &amp; backend versions</summary><div class="method-details">
-        <p><strong>AMD EPYC 9354 32-Core Processor.</strong> The December 22 report covers nine compressors and 119 fields across three batches. The CPU selector changes throughput and the associated Pareto frontiers. Intel timings are available for Falcons, SPERR, PFPL and ZFP. The Intel study used SZ3 3.3 and the current suite uses SZ3 3.4.0. DCTZ and TTHRESH use RR1 with correction costs included. MGARD-X stored all ten JHTDB fields raw at 1E-5 and 1E-6. These points are excluded from rankings and charts. Partial fallback counts toward size and time. The report provides aggregate results only.</p>
+        <p><strong>AMD EPYC 9354.</strong> The December 22 report covers nine compressors and 119 fields across three batches. The CPU selector changes throughput and the associated Pareto frontiers. Intel timings are available for Falcons, SPERR, PFPL and ZFP. The Intel study used SZ3 3.3 and the current suite uses SZ3 3.4.0. DCTZ and TTHRESH use RR1 with correction costs included. MGARD-X stored all ten JHTDB fields raw at 1E-5 and 1E-6. These points are excluded from rankings and charts. Partial fallback counts toward size and time. The report provides aggregate results only.</p>
         <p><strong>Quality curves.</strong> SSIM, PCC, spectral and spatial correlation use 1E-1 to 1E-5 and median field quality against the combined bit rate. SSIM and Pearson r use their original scores. Use Full rate range to see all measurements when the main chart shortens a high-rate plateau. Cross-variable plots use the combined rate of the participating fields. Verify physical co-location before interpreting them. Error autocorrelation is a diagnostic, not a universal error ranking.</p>
         <p><strong>Figure settings.</strong> RD curves show 1E-1 to 1E-5. Throughput plots show 1E-2 to 1E-5. The Pareto frontier uses only 1E-3 and compares both compression and decompression throughput with compression ratio. The full set of bounds is available in the CSV files.</p>
         <p><strong>Compressor tolerances.</strong> SPERR float32 uses a tighter tolerance to accommodate reconstruction rounding; one SZ3 configuration was retried with a slightly smaller tolerance. The verifier checks the nominal bound. Effective bounds and the adjustment are recorded in the downloads.</p>
@@ -208,7 +208,7 @@
     <section id="downloads" class="section" aria-labelledby="downloads-title">
       <div class="section-head"><div><p class="eyebrow">05 / Downloads</p><h2 id="downloads-title">Results and audit files</h2></div>
         <p>Download the AMD report or browse the Intel Xeon Gold 6530 measurements and audits below.</p></div>
-      <p class="report-files"><strong>AMD EPYC 9354 32-Core Processor</strong> · <a href="./data/reports/2026-12-22/results.csv" download>9 compressors · CSV ↓</a> · <a href="./data/reports/2026-12-22/report.json" download>Settings &amp; corrections · JSON ↓</a></p>
+      <p class="report-files"><strong>AMD EPYC 9354</strong> · <a href="./data/reports/2026-12-22/results.csv" download>9 compressors · CSV ↓</a> · <a href="./data/reports/2026-12-22/report.json" download>Settings &amp; corrections · JSON ↓</a></p>
       <div class="downloads">
         <article><p class="download-label">01 / QUALITY</p><h3>Fidelity &amp; correlations</h3><p>Figure points, field-level quality and analysis protocol.</p>
           <ul><li><a href="./data/quality/quality_rd_points.csv" download>Quality RD curve data <span>CSV ↓</span></a></li><li><a href="./data/quality/points.csv" download>Quality by field <span>CSV ↓</span></a></li><li><a href="./data/quality/cross_variable_summary.csv" download>Cross-variable correlations <span>CSV ↓</span></a></li><li><a href="./data/quality/rd_manifest.json?v=20261111-fidelity-v3">Quality figure protocol <span>JSON ↗</span></a></li><li><a href="./data/quality/audit.json">Quality audit <span>JSON ↗</span></a></li></ul>
