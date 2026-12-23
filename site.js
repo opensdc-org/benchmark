@@ -4,6 +4,12 @@ const byId = (id) => document.getElementById(id);
 const dataset = byId("dataset");
 const metric = byId("metric");
 const number = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
+const cpuSelector = byId("figure-platform");
+const query = new URLSearchParams(window.location.search);
+const useReport = !query.has("rank_revision") && query.get("platform") !== "reference";
+cpuSelector.value = useReport && query.get("platform") !== "xeon" ? "epyc" : "xeon";
+const timed = key => key === "throughput" || key.startsWith("pareto-");
+const reportRoot = "./data/reports/2026-12-22/";
 const displayOrder = ["NYX", "Hurricane", "Miranda", "SCALE", "CESM", "JHTDB"];
 const requestedBound = new URLSearchParams(window.location.search).get("view_bound");
 let focusBound = null;
@@ -93,6 +99,7 @@ function replaceMetricOptions(options) {
 
 function updateFigureLink() {
   const url = new URL(window.location.href);
+  url.searchParams.set("platform", useReport ? cpuSelector.value : "reference");
   url.searchParams.set("view_dataset", dataset.value);
   url.searchParams.set("view_figure", metric.value);
   if (focusBound === null) url.searchParams.delete("view_bound");
@@ -104,6 +111,9 @@ function updateFigureLink() {
 }
 
 function figureName(metricValue, datasetValue) {
+  if (useReport && metricValue.startsWith("pareto-")) {
+    return (datasetValue === "all" ? "datasets" : datasetValue) + "_pareto_" + metricValue.slice(7) + "_1e-3";
+  }
   if (metricValue === "pareto-compress") {
     return datasetValue === "all" ? "overall_pareto_1e-3" : datasetValue + "_pareto_compress_1e-3";
   }
@@ -114,14 +124,16 @@ function figureName(metricValue, datasetValue) {
 function renderFigure() {
   const figure = figureName(metric.value, dataset.value);
   const quality = qualityResults?.metrics[metric.value];
-  const directory = quality ? "./data/quality/figures/" : "./data/sdrbench/figures/";
+  const reportFigure = useReport && results?.figures.includes(figure);
+  const reportFolder = timed(metric.value) ? cpuSelector.value : "figures";
+  const directory = reportFigure ? reportRoot + reportFolder + "/" : quality ? "./data/quality/figures/" : "./data/sdrbench/figures/";
   const revision = quality ? qualityVersion : dataVersion;
   const image = byId("figure-image");
   const label = metricNames[metric.value];
   const isPareto = metric.value.startsWith("pareto-");
   const selection = dataset.value === "all" ? "SDRBench" : dataset.value;
   const allDatasets = dataset.value === "all";
-  const layout = allDatasets && (metric.value === "rd" || (quality && !quality.cross)) ? "strip"
+  const layout = allDatasets && (metric.value === "rd" || (quality && !quality.cross) || (reportFigure && timed(metric.value))) ? "strip"
     : (allDatasets && (isPareto || quality?.cross)) ? "pair"
     : isPareto || metric.value === "rd" || quality ? "single" : "wide";
   byId("figure-view").dataset.layout = layout;
@@ -145,16 +157,19 @@ function renderFigure() {
     description = "Left: compression. Right: decompression. Bars cover 1E-2 through 1E-5.";
   }
   if (figure === "overall_pareto_1e-3") description += " Compression and decompression are shown separately.";
+  if (useReport && !reportFigure) description += " This metric is available for the five original compressors.";
+  if (reportFigure && timed(metric.value) && cpuSelector.value === "xeon") description += " Four matching compressor versions have Xeon timings.";
   byId("figure-description").textContent = description;
 }
 
-const codecLabel = (codec) => codec === "SZ3" ? "SZ3.3" : codec;
+const codecLabel = codec => useReport ? results.labels[codec] : codec === "SZ3" ? "SZ3.3" : codec;
 
 function selectedPoints(run) {
+  const order = run.codecs ?? codecOrder;
   return run.table
     .filter((point) => dataset.value === "all" || point.dataset === dataset.value)
     .sort((a, b) => displayOrder.indexOf(a.dataset) - displayOrder.indexOf(b.dataset) ||
-      codecOrder.indexOf(a.codec) - codecOrder.indexOf(b.codec));
+      order.indexOf(a.codec) - order.indexOf(b.codec));
 }
 
 function renderRatioTable(run) {
@@ -198,6 +213,7 @@ let results, qualityResults;
 
 function updateFigure() {
   const isRatio = metric.value === "ratio";
+  byId("figure-cpu-label").hidden = !useReport || !timed(metric.value);
   byId("figure-view").hidden = isRatio;
   byId("ratio-view").hidden = !isRatio;
   let status = "single threads";
@@ -222,7 +238,7 @@ function updateFigure() {
 
 function updateDataset() {
   const options = Object.entries(metricNames).filter(([key]) =>
-    (key !== "pareto-decompress" || dataset.value !== "all") &&
+    (useReport || key !== "pareto-decompress" || dataset.value !== "all") &&
     (key === "ratio" || (Object.hasOwn(qualityNames, key)
       ? (qualityResults && qualityResults.figures.includes(figureName(key, dataset.value)))
       : (!results || results.figures.includes(figureName(key, dataset.value))))));
@@ -234,7 +250,7 @@ async function loadResults() {
   const response = await fetch("./data/results.json?v=" + dataVersion, { cache: "no-cache" });
   if (!response.ok) throw new Error("Results could not be loaded");
   const manifest = await response.json();
-  const run = manifest.sdrbench ?? manifest.runs?.sdrbench;
+  const run = useReport ? manifest.epyc : manifest.sdrbench ?? manifest.runs?.sdrbench;
   if (!run) throw new Error("SDRBench results are missing");
   byId("sdrbench-download-title").textContent = "SDRBench";
   byId("sdrbench-download-detail").textContent = "Audited scientific-array measurements";
@@ -261,6 +277,15 @@ async function loadResults() {
   results = run;
   if (requestedBound !== null && run.bounds.includes(Number(requestedBound))) focusBound = Number(requestedBound);
   qualityResults = manifest.quality_rd;
+  if (useReport) {
+    const retained = qualityResults.figures.filter(name => !Object.keys(run.quality_rd.metrics).some(key => name.endsWith("_" + key)));
+    qualityResults = {
+      metrics: {...qualityResults.metrics,...run.quality_rd.metrics},
+      figures: [...retained,...run.quality_rd.figures],
+      full_range_figures: run.quality_rd.full_range_figures,
+    };
+  }
+  if (useReport) byId("ratio-csv").href = reportRoot + "results.csv";
   const requested = new URLSearchParams(window.location.search);
   const datasetValue = requested.get("view_dataset");
   if ([...dataset.options].some(option => option.value === datasetValue)) dataset.value = datasetValue;
@@ -271,10 +296,18 @@ async function loadResults() {
   updateFigure();
 }
 
+for (const control of [cpuSelector,byId("rank-platform")]) {
+  control.addEventListener("change", () => {
+    cpuSelector.value = control.value;
+    if (results) updateFigure();
+  });
+}
 dataset.addEventListener("change", updateDataset);
 metric.addEventListener("change", updateFigure);
-updateDataset();
+if (!useReport) updateDataset();
+else byId("figure-view").hidden = true;
 
 loadResults().catch(() => {
+  if (useReport) byId("result-status").textContent = "The results could not be loaded. See Downloads for the CSV.";
   byId("ratio-body").rows[0].cells[0].textContent = "Use the CSV download for compression ratios.";
 });

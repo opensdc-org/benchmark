@@ -6,19 +6,13 @@ const vm = require("node:vm");
 const root = path.resolve(process.argv[2]);
 const source = fs.readFileSync(path.join(root,"leaderboard.js"),"utf8");
 const data = JSON.parse(fs.readFileSync(path.join(root,"data/leaderboard.json"),"utf8"));
-const trends = fs.readFileSync(path.join(root,"trends.js"),"utf8");
 const report = JSON.parse(fs.readFileSync(path.join(root,"data/reports/2026-12-22/leaderboard.json"),"utf8"));
 const html = fs.readFileSync(path.join(root,"index.html"),"utf8");
 const metricKeys = [...html.matchAll(/data-rank-metric="([^"]+)"/g)].map(match => match[1]);
 
 class Element {
   constructor(){this.value="";this.children=[];this.listeners={};this.textContent="";this.disabled=false;this.hidden=false;this.attrs={};
-    this.classList={toggle:()=>{}};this.style={setProperty:()=>{}};this.dataset={};}
-  get options(){return this.children;}
-  cloneNode(){return new Element();}
-  showModal(){this.open=true;}
-  querySelector(){return this.children.find(button=>button.attrs["aria-pressed"]==="true");}
-  focus(){}
+    this.classList={toggle:()=>{}};}
   addEventListener(name,fn){this.listeners[name]=fn;}
   change(){this.listeners.change();} click(){this.listeners.click();}
   setAttribute(name,value){this.attrs[name]=value;}
@@ -36,31 +30,19 @@ function environment(offline=false,search="",fixture=data){
     button.parentElement = new Element();
     return [key,button];
   }));
-  const platformButtons = {};
-  for (const key of ["report","reference","compare"]) {
-    const button = new Element();
-    button.dataset.platform=key;
-    platformButtons[key]=button;
-  }
   const document={getElementById(id){return elements[id] ||= new Element();},
     querySelectorAll(selector){
-      if (selector==="button[data-platform]") return Object.values(platformButtons);
       assert.equal(selector,"button[data-rank-metric]");
       return [...sortButtons.values()];
     },
     createDocumentFragment(){const e=new Element();e.fragment=true;return e;},
-    createElementNS(){return new Element();},
     createElement(){return new Element();}};
   elements['rank-dataset']=new Element();elements['rank-dataset'].value='NYX';
-  elements["trend-axis"]=new Element();
-  elements["trend-axis"].replaceChildren(...["bound","rate","compress","decompress"].map(value=>new Option(value,value)));
-  const fetch=async(url)=>{if(offline)throw new Error('offline');return {ok:true,json:async()=>url.includes("/reports/")?report:fixture};};
+  elements['rank-bound']=new Element();elements['rank-bound'].value='0.001';
+  const fetch=async(url)=>{if(offline)throw new Error('offline');return {ok:true,json:async()=>url.includes('/reports/')?report:fixture};};
   const window={location:new URL("https://example.test/benchmark/"+search)};
-  class XMLSerializer {serializeToString(){return "<svg/>";}}
-  const context = vm.createContext({document,Option,fetch,Intl,window,URL,URLSearchParams,XMLSerializer,console});
-  vm.runInContext(trends,context);
-  vm.runInContext(source,context);
-  return {elements,sortButtons,platformButtons};
+  vm.runInNewContext(source,{document,Option,fetch,Intl,window,URL,URLSearchParams});
+  return {elements,sortButtons};
 }
 
 function assertSort(buttons, key, direction) {
@@ -76,41 +58,31 @@ function firstCodec(elements) {
 async function main(){
   assert(!html.includes('id="rank-metric"'));
   assert.deepEqual(metricKeys.slice(0,3), ["ratio","compress_MiB_s","decompress_MiB_s"]);
-  const {elements:e,sortButtons,platformButtons}=environment();await new Promise(setImmediate);
-  assert.equal(report.groups.length,36);
-  assert.equal(report.groups.flatMap(g=>g.entries).length,432);
-  assert.equal(e["rank-body"].children.length,12);
-  assert.equal(e["trend-legend"].children.length,12);
-  assert.equal(e["rr-summary"].children.length,5);
-  assert.equal(e["bound-buttons"].children.length,6);
-  assert.equal(new URL(e["rank-version-link"].href).searchParams.get("report"),"2026-12-22");
-  e["rank-body"].children[0].children[1].children[0].click();
-  assert(e["codec-detail"].open);
-  e["trend-legend"].children[0].click();
-  assert(new URL(e["trend-link"].href).searchParams.has("hide"));
-  e["trend-reset"].click();
-  e["trend-axis"].value="compress";e["trend-axis"].change();
-  assert(e["trend-note"].textContent.includes("Pareto"));
-  e["trend-metric"].value="ssim";e["trend-metric"].change();
-  assert.equal(e["trend-axis"].value,"rate");
-  e["trend-dataset"].value="JHTDB";e["trend-dataset"].change();
-  e["bound-buttons"].children[4].click();
-  assert.equal(e["rank-dataset"].value,"JHTDB");
-  const fallback = e["rank-body"].children.at(-1);
-  assert.equal(fallback.children[0].textContent,"—");
-  assert.equal(fallback.children[5].textContent,"∞");
-  assert(e["rank-note"].textContent.includes("unranked"));
-  assert(decodeURIComponent(e["rank-csv"].href).includes("raw_fallback"));
-  platformButtons.compare.click();
-  assert.equal(e["rank-body"].children.length,4);
-  assert.equal(e["trend-legend"].children.length,4);
-  assert(decodeURIComponent(e["rank-csv"].href).includes("reference_ratio"));
-  assert(!decodeURIComponent(e["rank-csv"].href).includes('"SZ3"'));
-  e["bound-buttons"].children[2].click();
-  e["rank-dataset"].value="NYX"; e["rank-dataset"].change();
-  platformButtons.reference.click();
+  const current = environment();
+  await new Promise(setImmediate);
+  const board = current.elements;
+  const rows = () => board["rank-body"].children;
+  assert.equal(rows().length,9);
+  const metrics = () => rows().map(row => row.children.map(cell => cell.textContent));
+  const baseline = metrics();
+  board["rank-platform"].value="xeon";
+  board["rank-platform"].change();
+  assert.equal(rows().length,9);
+  for (const [i,row] of metrics().entries()) {
+    assert.deepEqual(row.slice(0,3),baseline[i].slice(0,3));
+    assert.deepEqual(row.slice(5),baseline[i].slice(5));
+  }
+  assert.equal(metrics().filter(row=>row[3]!=="—").length,4);
+  assert.equal(metrics().filter(row=>row[4]!=="—").length,4);
+  current.sortButtons.get("compress_MiB_s").click();
+  assert.equal(metrics().filter(row=>row[0]==="—").length,5);
+  assert.equal(new URL(board["rank-permalink"].href).searchParams.get("platform"),"xeon");
+  board["rank-platform"].value="epyc";
+  board["rank-platform"].change();
+  assert.equal(metrics().filter(row=>row[0]==="—").length,0);
+  const {elements:e,sortButtons}=environment(false,"?platform=reference");await new Promise(setImmediate);
   assert.equal(e['rank-empty'].hidden,true);
-  assert.equal(e['rank-dataset'].value,'NYX');assert.equal(e['bound-buttons'].querySelector().textContent,'1E-3');
+  assert.equal(e['rank-dataset'].value,'NYX');assert.equal(e['rank-bound'].value,'0.001');
   const group=data.groups.find(g=>g.protocol.dataset==='NYX' && g.protocol.alpha===.001);
   assert(!e['rank-context'].textContent.includes(group.protocol.host));
   const first=group.entries.slice().sort((a,b)=>b.metrics.ratio-a.metrics.ratio)[0];
@@ -180,16 +152,16 @@ async function main(){
   assert.equal(e['experiment-hardware'].hidden,false);
   const offline=environment(true);await new Promise(setImmediate);
   assert(offline.elements['rank-empty'].textContent.includes('could not be loaded'));
-  const deep=environment(false,'?rank_track=general&rank_dataset=CESM&rank_bound=0.0001&rank_metric=spectral_l1');
+  const deep=environment(false,'?platform=reference&rank_track=general&rank_dataset=CESM&rank_bound=0.0001&rank_metric=spectral_l1');
   await new Promise(setImmediate);
-  assert.equal(deep.elements['rank-dataset'].value,'CESM');assert.equal(deep.elements['bound-buttons'].querySelector().textContent,'1E-4');
+  assert.equal(deep.elements['rank-dataset'].value,'CESM');assert.equal(deep.elements['rank-bound'].value,'0.0001');
   assertSort(deep.sortButtons,"spectral_l1","ascending");
   const link=new URL(deep.elements['rank-permalink'].href);
   assert.equal(link.hash,'#leaderboard');assert.equal(link.searchParams.get('rank_metric'),'spectral_l1');
   const tied = structuredClone(data);
   const tiedGroup = tied.groups.find(g => g.id === group.id);
   tiedGroup.entries.forEach((entry, i) => { entry.metrics.spectral_l1 = [0.1, 0.1, 0.4, 0.6, null][i]; });
-  const tieEnv = environment(false, "?rank_metric=spectral_l1", tied);
+  const tieEnv = environment(false, "?platform=reference&rank_metric=spectral_l1", tied);
   await new Promise(setImmediate);
   const tieRows = () => tieEnv.elements["rank-body"].children.map(row => row.children[0].textContent);
   assert.deepEqual(tieRows(), ["1","1","3","4","—"]);

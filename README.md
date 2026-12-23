@@ -14,13 +14,7 @@ OpenSDC-Bench is the Open Scientific Data Compression Benchmark Suite. It compar
 | [Methods](https://opensdc-org.github.io/benchmark/#methods) | See how the benchmark sets error bounds, measures throughput, and aggregates results. |
 | [Downloads](https://opensdc-org.github.io/benchmark/#downloads) | Download individual measurements, summary tables, quality results, and audit reports. |
 
-## Platform data
-
-The default HPDPS-5 view uses the [December 22, 2026 report](reports/2026-12-22/). It contains 432 aggregate measurements across 119 fields, 12 compressors and six bounds. The CSV preserves the supplied values. The metadata lists versions where available, test batches, the reference revision and RR1 correction statistics. The source report supplies no per-field reconstructions. Full raw fallback is unranked and partial fallback contributes to size and timing.
-
-The Xeon Gold 6530 view uses the audited export from the benchmark repository. Compare pairs Falcons, PFPL, SPERR and ZFP at the same dataset and bound with the pinned reference revision. Its ranks use the HPDPS-5 values. The two SZ3 versions remain separate.
-
-Select a compressor for configuration and fallback details. Chart controls switch between error bounds, rate–distortion curves and compression or decompression Pareto frontiers. Toggle series in the legend, download an SVG, or share a link with the selected platform and filters.
+The throughput selector defaults to AMD EPYC 9354 32-Core Processor. Switching to Intel Xeon Gold 6530 updates the timings for Falcons, PFPL, SPERR and ZFP. A dash indicates an unavailable timing for that version. Compression ratios and fidelity metrics use the same data on both views. The [AMD EPYC 9354 32-Core Processor report](reports/2026-12-22/) covers nine compressors and 119 fields. It combines three measurement batches. Full raw fallback is excluded from ranks and plots. The original values are available in the CSV.
 
 ## Contributing
 

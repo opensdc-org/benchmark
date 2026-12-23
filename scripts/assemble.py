@@ -29,7 +29,7 @@ def assemble(benchmark, output):
     version = revision(SITE)[:12] + "-" + benchmark_revision[:12]
     output.mkdir(parents=True)
     try:
-        for name in ("index.html", "site.css", "site.js", "leaderboard.js", "trends.js"):
+        for name in ("index.html", "site.css", "site.js", "leaderboard.js"):
             text = (SITE / name).read_text(encoding="utf-8")
             # A changed commit gets fresh browser assets and fresh data requests.
             text = re.sub(r"(?<=\?v=)[A-Za-z0-9._-]+", version, text)
@@ -48,9 +48,9 @@ def assemble(benchmark, output):
         board["benchmark_revision"] = benchmark_revision
         ranking.write_text(json.dumps(board, separators=(",", ":")), encoding="utf-8")
 
-        package_report(data, board["metrics"], revision(SITE))
         manifest = data / "results.json"
         results = json.loads(manifest.read_text(encoding="utf-8"))
+        results["epyc"] = package_report(data, board, revision(SITE))
         run = results["sdrbench"] if "sdrbench" in results else results["runs"]["sdrbench"]
         run["figures"].extend(plot_pareto(data / "sdrbench", run["datasets"]))
         manifest.write_text(json.dumps(results, separators=(",", ":")), encoding="utf-8")

@@ -1,14 +1,7 @@
 {
   "id": "2026-12-22",
-  "platform": "HPDPS-5",
+  "platform": "AMD EPYC 9354 32-Core Processor",
   "threads": 1,
-  "reference_revision": "e5c62a7c363e5ca9679a49d1220987826873b284",
-  "paired_codecs": [
-    "Falcons",
-    "PFPL",
-    "SPERR",
-    "ZFP"
-  ],
   "fields": {
     "CESM": 64,
     "Hurricane": 20,
@@ -70,21 +63,6 @@
       "name": "TTHRESH",
       "variant": "v2 · RR1",
       "batch": "RR1"
-    },
-    "ISABELA-exceptions-1 RR1": {
-      "name": "ISABELA",
-      "variant": "exceptions-1 · RR1",
-      "batch": "RR1"
-    },
-    "Digit Rounding RR1 + zlib 3": {
-      "name": "Digit Rounding",
-      "variant": "RR1 · zlib 3",
-      "batch": "RR1"
-    },
-    "Bit Grooming RR1 + zlib 3": {
-      "name": "Bit Grooming",
-      "variant": "RR1 · zlib 3",
-      "batch": "RR1"
     }
   },
   "rr1": {
@@ -100,27 +78,6 @@
       "direct": "4.34174%",
       "corrected_points": "6.3349%",
       "correction_bytes": "13.5397%",
-      "raw_fields": 0
-    },
-    "ISABELA-exceptions-1 RR1": {
-      "passed": "714/714",
-      "direct": "100%",
-      "corrected_points": "0%",
-      "correction_bytes": "0%",
-      "raw_fields": 0
-    },
-    "Digit Rounding RR1 + zlib 3": {
-      "passed": "714/714",
-      "direct": "100%",
-      "corrected_points": "0%",
-      "correction_bytes": "0%",
-      "raw_fields": 0
-    },
-    "Bit Grooming RR1 + zlib 3": {
-      "passed": "714/714",
-      "direct": "100%",
-      "corrected_points": "0%",
-      "correction_bytes": "0%",
       "raw_fields": 0
     }
   }

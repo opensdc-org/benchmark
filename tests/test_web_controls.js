@@ -45,7 +45,7 @@ class Element {
 class Option {
   constructor(label, value) { this.label = label; this.value = value; }
 }
-function makeEnvironment(offline, search = "") {
+function makeEnvironment(offline, search = "?platform=reference") {
   const elements = {};
   const document = {
     getElementById(id) { return elements[id] ||= new Element(); },
@@ -137,6 +137,31 @@ async function main() {
       assert(fs.existsSync(path.join(root, pdf.split("?")[0])));
     }
   }
+  const current = makeEnvironment(false, "?platform=epyc&view_dataset=NYX&view_figure=throughput").elements;
+  await new Promise(setImmediate);
+  for (const dataset of datasets) {
+    current.dataset.value=dataset;
+    current.dataset.change();
+    for (const kind of current.metric.options.map(o=>o.value)) {
+      current.metric.value=kind;
+      current.metric.change();
+      if(kind==="ratio") {
+        assert.equal(current["ratio-body"].children.length,dataset==="all"?54:9);
+        continue;
+      }
+      const original=current["figure-image"].src;
+      const timed=kind==="throughput" || kind.startsWith("pareto-");
+      assert.equal(current["figure-cpu-label"].hidden,!timed);
+      current["figure-platform"].value="xeon";
+      current["figure-platform"].change();
+      assert.equal(current["figure-image"].src!==original,timed);
+      for(const url of [original,current["figure-image"].src,current["figure-pdf"].href]) {
+        assert(fs.existsSync(path.join(root,url.split("?")[0])),url);
+      }
+      current["figure-platform"].value="epyc";
+      current["figure-platform"].change();
+    }
+  }
   const offline = makeEnvironment(true).elements;
   await new Promise(setImmediate);
   offline.dataset.value = "NYX"; offline.dataset.change();
@@ -145,7 +170,7 @@ async function main() {
   assert(offline["ratio-body"].rows[0].cells[0].textContent.includes("CSV download"));
   offline.metric.value = "rd"; offline.metric.change();
   assert.equal(offline["figure-image"].src, "./data/sdrbench/figures/NYX_rd.png?v=" + revision);
-  const deep = makeEnvironment(false, "?view_dataset=CESM&view_figure=ssim_rd&view_bound=0.0001").elements;
+  const deep = makeEnvironment(false, "?platform=reference&view_dataset=CESM&view_figure=ssim_rd&view_bound=0.0001").elements;
   await new Promise(setImmediate);
   assert.equal(deep.dataset.value, "CESM"); assert.equal(deep.metric.value, "ssim_rd");
   assert(deep["figure-image"].src.includes("CESM_ssim_rd.png"));
@@ -157,16 +182,16 @@ async function main() {
   deep.metric.value = "pareto-compress"; deep.metric.change();
   assert(deep["result-status"].textContent.includes("outside this figure"));
   assert(deep["figure-image"].alt.includes("CESM"));
-  const outside = makeEnvironment(false, "?view_dataset=NYX&view_figure=throughput&view_bound=0.1").elements;
+  const outside = makeEnvironment(false, "?platform=reference&view_dataset=NYX&view_figure=throughput&view_bound=0.1").elements;
   await new Promise(setImmediate);
   assert(outside["result-status"].textContent.includes("outside this figure"));
-  const legacy = makeEnvironment(false, "?view_dataset=CESM&view_figure=ssim_loss_rd").elements;
+  const legacy = makeEnvironment(false, "?platform=reference&view_dataset=CESM&view_figure=ssim_loss_rd").elements;
   await new Promise(setImmediate);
   assert.equal(legacy.metric.value, "ssim_rd");
-  const invalid = makeEnvironment(false, "?view_dataset=unknown&view_figure=unknown").elements;
+  const invalid = makeEnvironment(false, "?platform=reference&view_dataset=unknown&view_figure=unknown").elements;
   await new Promise(setImmediate);
   assert.equal(invalid.dataset.value, "all"); assert.equal(invalid.metric.value, "rd");
-  const unavailable = makeEnvironment(false, "?view_dataset=CESM&view_figure=cross_mean_rd").elements;
+  const unavailable = makeEnvironment(false, "?platform=reference&view_dataset=CESM&view_figure=cross_mean_rd").elements;
   await new Promise(setImmediate);
   assert.equal(unavailable.dataset.value, "CESM"); assert.equal(unavailable.metric.value, "rd");
   console.log("Web figure controls: all datasets, chart directions, ratio table, and offline fallback passed.");
